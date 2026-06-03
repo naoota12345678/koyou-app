@@ -59,7 +59,9 @@ export default function ContractPreview({ contract, employee, company, onClose, 
   const companyAddress = company?.address || "";
   const companyRep = company?.representative || "";
   const companyRepTitle = company?.representativeTitle || "代表取締役";
-  const workRulesLocation = company?.workRulesLocation || "";
+  const workRulesLocation = contract.workRulesLocation || company?.workRulesLocation || "";
+  const retirementAge = contract.retirementAge || "60";
+  const retirementNoticeDays = contract.retirementNoticeDays || "30日";
 
   // 表セルスタイル
   const thStyle: React.CSSProperties = {
@@ -226,6 +228,9 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                 <td style={thStyle}>始業・終業<br />の時刻及び<br />休憩時間</td>
                 <td style={tdStyle}>
                   <div>１　始業・終業の時刻：（始業）{contract.startHour}時{contract.startMinute}分～（終業）{contract.endHour}時{contract.endMinute}分</div>
+                  {contract.additionalShiftPatterns?.filter((sh) => sh.startHour || sh.endHour).map((sh, i) => (
+                    <div key={i}>　　　　　　　　　　　（始業）{sh.startHour}時{sh.startMinute}分～（終業）{sh.endHour}時{sh.endMinute}分</div>
+                  ))}
                   {(() => {
                     const sys = contract.workTimeSystem;
                     if (sys === "みなし専門型") {
@@ -256,8 +261,9 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                       const label = labels[sys] || sys;
                       const hDisp2 = contract.weeklyHoursMax ? `${contract.weeklyHours || 40}〜${contract.weeklyHoursMax}` : String(contract.weeklyHours || 40);
                       const dDisp2 = contract.weeklyDaysMax ? `${contract.weeklyDays || 5}〜${contract.weeklyDaysMax}` : String(contract.weeklyDays || 5);
+                      const refDoc = sys === "変形1年" ? "年間カレンダーを参照" : "シフト表を参照";
                       return (
-                        <div>※{label}をとるため、上記時間内で週所定労働時間数平均{hDisp2}時間・週所定労働日数{dDisp2}日にシフト調整を行なう（シフト表を参照）。</div>
+                        <div>※{label}をとるため、上記時間内で週所定労働時間数平均{hDisp2}時間・週所定労働日数{dDisp2}日にシフト調整を行なう（{refDoc}）。</div>
                       );
                     }
                     return null;
@@ -289,7 +295,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                     <>定例日：毎週{contract.holidayFixedDays?.length ? contract.holidayFixedDays.join("・") + "曜日" : "（未設定）"}</>
                   )}
                   {contract.holidayType === "自由記載" && (
-                    <>{contract.holidayNote || "（未入力）"}</>
+                    <div style={{ whiteSpace: "pre-wrap" }}>{contract.holidayNote || "（未入力）"}</div>
                   )}
                 </td>
               </tr>
@@ -351,8 +357,8 @@ export default function ContractPreview({ contract, employee, company, onClose, 
               <tr>
                 <td style={thStyle}>退職に関す<br />る事項</td>
                 <td style={tdStyle}>
-                  <div>１　定年制：　有　（６０歳）（再雇用制度により６５歳まで）</div>
-                  <div>２　自己都合退職の手続：退職する３０日以上前に届け出ること</div>
+                  <div>１　定年制：　有　（{retirementAge}歳）（再雇用制度により６５歳まで）</div>
+                  <div>２　自己都合退職の手続：退職する{retirementNoticeDays}以上前に届け出ること</div>
                   <div>３　解雇の事由及び手続：</div>
                 </td>
               </tr>
@@ -361,12 +367,19 @@ export default function ContractPreview({ contract, employee, company, onClose, 
               <tr>
                 <td style={thStyle}>社会保険等<br />の加入</td>
                 <td style={tdStyle}>
-                  <div>・社会保険の加入：　{contract.socialInsurance ? (
-                    <>
-                      <span style={markStyle}>イ　厚生年金</span>、　<span style={markStyle}>ロ　健康保険</span>
-                      {contract.pensionFund && <span>、　<span style={markStyle}>ハ　厚生年金基金</span></span>}
-                    </>
-                  ) : <span style={markStyle}>無</span>}</div>
+                  {contract.socialInsuranceCustomText ? (
+                    <div>
+                      <span>・社会保険の加入：　</span>
+                      <span style={{ ...markStyle, whiteSpace: "pre-wrap" }}>{contract.socialInsuranceCustomText}</span>
+                    </div>
+                  ) : (
+                    <div>・社会保険の加入：　{contract.socialInsurance ? (
+                      <>
+                        <span style={markStyle}>イ　厚生年金</span>、　<span style={markStyle}>ロ　健康保険</span>
+                        {contract.pensionFund && <span>、　<span style={markStyle}>ハ　厚生年金基金</span></span>}
+                      </>
+                    ) : <span style={markStyle}>無</span>}</div>
+                  )}
                   <div>・雇用保険の適用：　{yesNo(contract.employmentInsurance)}</div>
                 </td>
               </tr>

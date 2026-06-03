@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { C, Company, Department, Contract, Employee } from "@/lib/types";
 import { calcInsurance, calcIsTokutei, calcDocumentType, documentTypeLabel } from "@/lib/insurance";
-import { FormField, SmallInput, CheckField, SelectField, RadioGroup } from "./FormParts";
+import { FormField, SmallInput, CheckField, SelectField, RadioGroup, TextareaField } from "./FormParts";
 import ContractPreview from "./ContractPreview";
 import { User } from "firebase/auth";
 import { addDoc, updateDoc, doc, collection, serverTimestamp } from "firebase/firestore";
@@ -36,6 +36,7 @@ type ContractFormData = {
   startMinute: string;
   endHour: string;
   endMinute: string;
+  additionalShiftPatterns: { startHour: string; startMinute: string; endHour: string; endMinute: string }[];
   weeklyHours: number;
   weeklyHoursMax: number;
   weeklyDays: number;
@@ -77,6 +78,10 @@ type ContractFormData = {
   employmentInsuranceOverride: boolean;
   socialInsuranceManual: boolean;
   employmentInsuranceManual: boolean;
+  socialInsuranceCustomText: string;
+  retirementAge: string;
+  retirementNoticeDays: string;
+  workRulesLocation: string;
 };
 
 type Props = {
@@ -132,6 +137,7 @@ export default function ContractForm({ user, employee, company, department, allE
       startMinute: prev?.startMinute || department?.startMinute || company?.defaultStartMinute || "00",
       endHour: prev?.endHour || department?.endHour || company?.defaultEndHour || "18",
       endMinute: prev?.endMinute || department?.endMinute || company?.defaultEndMinute || "00",
+      additionalShiftPatterns: prev?.additionalShiftPatterns || [],
       weeklyHours: prev?.weeklyHours || company?.defaultWeeklyHours || 40,
       weeklyHoursMax: prev?.weeklyHoursMax || 0,
       weeklyDays: prev?.weeklyDays || company?.defaultWeeklyDays || 5,
@@ -173,6 +179,10 @@ export default function ContractForm({ user, employee, company, department, allE
       employmentInsuranceOverride: editContract?.employmentInsuranceOverride ?? false,
       socialInsuranceManual: editContract?.socialInsurance ?? false,
       employmentInsuranceManual: editContract?.employmentInsurance ?? false,
+      socialInsuranceCustomText: prev?.socialInsuranceCustomText || "",
+      retirementAge: prev?.retirementAge || "60",
+      retirementNoticeDays: prev?.retirementNoticeDays || "30日",
+      workRulesLocation: prev?.workRulesLocation || company?.workRulesLocation || "",
     };
   });
 
@@ -240,6 +250,7 @@ export default function ContractForm({ user, employee, company, department, allE
       startMinute: form.startMinute,
       endHour: form.endHour,
       endMinute: form.endMinute,
+      additionalShiftPatterns: form.additionalShiftPatterns,
       weeklyHours: form.weeklyHours,
       weeklyHoursMax: form.weeklyHoursMax,
       weeklyDays: form.weeklyDays,
@@ -273,6 +284,10 @@ export default function ContractForm({ user, employee, company, department, allE
       pensionFund: form.pensionFund,
       socialInsuranceOverride: form.socialInsuranceOverride,
       employmentInsuranceOverride: form.employmentInsuranceOverride,
+      socialInsuranceCustomText: form.socialInsuranceCustomText,
+      retirementAge: form.retirementAge,
+      retirementNoticeDays: form.retirementNoticeDays,
+      workRulesLocation: form.workRulesLocation,
       hasDeduction: form.hasDeduction,
       deductionItems: form.deductionItems,
       studentType: form.studentType,
@@ -458,7 +473,7 @@ export default function ContractForm({ user, employee, company, department, allE
         {step === 3 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#555", marginBottom: 4 }}>始業・終業</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#555", marginBottom: 4 }}>始業・終業（パターン1）</div>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <SmallInput value={form.startHour} onChange={(v) => f("startHour", v)} width={50} />
                 <span>:</span>
@@ -468,6 +483,28 @@ export default function ContractForm({ user, employee, company, department, allE
                 <span>:</span>
                 <SmallInput value={form.endMinute} onChange={(v) => f("endMinute", v)} width={50} />
               </div>
+              {form.additionalShiftPatterns.map((sh, i) => (
+                <div key={i} style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: "#555", marginBottom: 4 }}>始業・終業（パターン{i + 2}）</div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <SmallInput value={sh.startHour} onChange={(v) => { const arr = [...form.additionalShiftPatterns]; arr[i] = { ...arr[i], startHour: v }; f("additionalShiftPatterns", arr); }} width={50} />
+                    <span>:</span>
+                    <SmallInput value={sh.startMinute} onChange={(v) => { const arr = [...form.additionalShiftPatterns]; arr[i] = { ...arr[i], startMinute: v }; f("additionalShiftPatterns", arr); }} width={50} />
+                    <span style={{ fontSize: 13, margin: "0 8px" }}>〜</span>
+                    <SmallInput value={sh.endHour} onChange={(v) => { const arr = [...form.additionalShiftPatterns]; arr[i] = { ...arr[i], endHour: v }; f("additionalShiftPatterns", arr); }} width={50} />
+                    <span>:</span>
+                    <SmallInput value={sh.endMinute} onChange={(v) => { const arr = [...form.additionalShiftPatterns]; arr[i] = { ...arr[i], endMinute: v }; f("additionalShiftPatterns", arr); }} width={50} />
+                    <button type="button" onClick={() => { const arr = form.additionalShiftPatterns.filter((_, j) => j !== i); f("additionalShiftPatterns", arr); }} style={{ marginLeft: 8, padding: "2px 8px", fontSize: 11, color: C.red, background: "none", border: "none", cursor: "pointer" }}>✕</button>
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => f("additionalShiftPatterns", [...form.additionalShiftPatterns, { startHour: "", startMinute: "00", endHour: "", endMinute: "00" }])}
+                style={{ marginTop: 8, padding: "4px 12px", fontSize: 11, color: C.navy, background: C.pale, border: "none", borderRadius: 4, cursor: "pointer" }}
+              >
+                + シフトパターン追加
+              </button>
             </div>
             <SelectField label="労働時間制度" value={form.workTimeSystem} onChange={(v) => f("workTimeSystem", v)} options={[
               { value: "固定", label: "固定" },
@@ -504,7 +541,7 @@ export default function ContractForm({ user, employee, company, department, allE
               </div>
             )}
             {form.holidayType === "自由記載" && (
-              <FormField label="休日（自由記載）" value={form.holidayNote} onChange={(v) => f("holidayNote", v)} placeholder="例：毎週水曜日、第2・第4土曜日" />
+              <TextareaField label="休日（自由記載）" value={form.holidayNote} onChange={(v) => f("holidayNote", v)} placeholder="例：日曜日、会社が指定した水曜日、会社が指定した国民の祝日、その他会社が指定した日" rows={3} />
             )}
             <RadioGroup label="休憩時間" value={form.breakTimeType} onChange={(v) => f("breakTimeType", v)} options={[
               { value: "法定", label: "法定通り（6h超→45分、8h超→60分）" }, { value: "カスタム", label: "自由記載" },
@@ -602,7 +639,24 @@ export default function ContractForm({ user, employee, company, department, allE
                   <CheckField label="雇用保険 加入" checked={form.employmentInsuranceManual} onChange={(v) => f("employmentInsuranceManual", v)} />
                 </div>
               )}
+              <div style={{ marginTop: 12 }}>
+                <TextareaField
+                  label="社会保険加入の記載（自由記載・空欄なら「イ厚生年金、ロ健康保険」）"
+                  value={form.socialInsuranceCustomText}
+                  onChange={(v) => f("socialInsuranceCustomText", v)}
+                  placeholder="例：イ 国民年金、ロ 建設国保"
+                  rows={2}
+                />
+              </div>
             </div>
+            <div style={{ borderTop: `1px solid ${C.light}`, paddingTop: 14, marginTop: 4 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 10 }}>退職に関する事項</div>
+              <div style={{ display: "flex", gap: 16 }}>
+                <FormField label="定年年齢（自由記載）" value={form.retirementAge} onChange={(v) => f("retirementAge", v)} placeholder="例：60、65" />
+                <FormField label="自己都合退職の届出（自由記載・単位込み）" value={form.retirementNoticeDays} onChange={(v) => f("retirementNoticeDays", v)} placeholder="例：30日、2か月" />
+              </div>
+            </div>
+            <FormField label="就業規則の保管場所（空欄なら会社設定を使用）" value={form.workRulesLocation} onChange={(v) => f("workRulesLocation", v)} placeholder={company?.workRulesLocation || "例：事務所内掲示"} />
             <CheckField label="被扶養者認定に関する補足を備考に追記" checked={form.dependentCertNote} onChange={(v) => f("dependentCertNote", v)} />
             {form.dependentCertNote && (
               <div style={{ padding: "8px 12px", background: "#fffbe6", borderRadius: 6, fontSize: 12, color: "#555", lineHeight: 1.6 }}>

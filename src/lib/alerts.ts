@@ -41,6 +41,32 @@ export function calcAlerts(
     if (empContracts.length === 0) continue;
     const latest = empContracts[0];
 
+    // 通算契約期間5年超（無期転換申込権発生）チェック
+    if (latest.isYuki && latest.contractStartYear && latest.contractEndYear) {
+      const yukiContracts = empContracts.filter((c) => c.isYuki && c.contractStartYear);
+      const startDates = yukiContracts
+        .map((c) => reiwaToDate(c.contractStartYear, c.contractStartMonth, c.contractStartDay))
+        .filter((d): d is Date => d !== null)
+        .sort((a, b) => a.getTime() - b.getTime());
+      const earliestStart = startDates[0];
+      const latestStart = reiwaToDate(latest.contractStartYear, latest.contractStartMonth, latest.contractStartDay);
+      const latestEnd = reiwaToDate(latest.contractEndYear, latest.contractEndMonth, latest.contractEndDay);
+      if (earliestStart && latestStart && latestEnd) {
+        const fiveYearsFromStart = new Date(earliestStart);
+        fiveYearsFromStart.setFullYear(fiveYearsFromStart.getFullYear() + 5);
+        // 現在の契約期間中 かつ 通算契約期間が5年を超える契約期間
+        const inLatestPeriod = now >= latestStart && now <= latestEnd;
+        if (inLatestPeriod && latestEnd > fiveYearsFromStart) {
+          alerts.push({
+            type: "warning",
+            message: "通算契約期間が5年を超えます。無期転換申込権が発生する契約期間中です",
+            employeeId: emp.id,
+            employeeName: emp.name,
+          });
+        }
+      }
+    }
+
     // 有期契約の満了チェック
     if (latest.isYuki && latest.contractEndYear) {
       const endDate = reiwaToDate(

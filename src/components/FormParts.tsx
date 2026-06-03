@@ -36,6 +36,45 @@ export function FormField({
   );
 }
 
+export function TextareaField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  rows = 3,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  rows?: number;
+}) {
+  return (
+    <div style={{ flex: 1 }}>
+      <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#555", marginBottom: 4 }}>
+        {label}
+      </label>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        rows={rows}
+        style={{
+          width: "100%",
+          padding: "8px 12px",
+          border: "1px solid #e8e2da",
+          borderRadius: 6,
+          fontSize: 14,
+          fontFamily: "inherit",
+          resize: "vertical",
+          boxSizing: "border-box",
+          lineHeight: 1.5,
+        }}
+      />
+    </div>
+  );
+}
+
 export function SmallInput({
   value,
   onChange,

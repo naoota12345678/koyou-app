@@ -100,6 +100,7 @@ export type Contract = {
   startMinute: string;
   endHour: string;
   endMinute: string;
+  additionalShiftPatterns: { startHour: string; startMinute: string; endHour: string; endMinute: string }[];
   weeklyHours: number;
   weeklyHoursMax: number; // 範囲の上限（0なら範囲なし、例: weeklyHours=20, weeklyHoursMax=25 → "20〜25時間"）
   weeklyDays: number;
@@ -138,6 +139,12 @@ export type Contract = {
   pensionFund: boolean; // 厚生年金基金
   socialInsuranceOverride: boolean;
   employmentInsuranceOverride: boolean;
+  socialInsuranceCustomText: string; // 自由記載で社会保険欄を上書き（空ならデフォルト「イ厚生年金、ロ健康保険」）
+  // 退職
+  retirementAge: string; // 定年年齢（自由記載、既定は "60"）
+  retirementNoticeDays: string; // 自己都合退職の届出（自由記載、既定は "30日以上前" 相当）
+  // 就業規則保管場所（契約単位、空なら会社設定を利用）
+  workRulesLocation: string;
   // 控除
   hasDeduction: boolean;
   deductionItems: string[];
