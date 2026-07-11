@@ -274,6 +274,15 @@ function DashboardContent() {
     if (selectedEmployee?.id === emp.id) setSelectedEmployee(null);
   };
 
+  // 契約書を1件だけ削除（従業員は残す）
+  const handleDeleteContract = async (c: Contract) => {
+    const label = documentTypeLabel(c.documentType) || "契約書";
+    if (!confirm(`この${label}（発行: 令和${c.issueDateYear}年${c.issueDateMonth}月${c.issueDateDay}日）を削除しますか？\nこの操作は取り消せません。`)) return;
+    await deleteDoc(doc(db, "contracts", c.id));
+    if (previewContract?.id === c.id) { setPreviewContract(null); setAutoPdf(false); }
+    if (editContract?.id === c.id) { setEditContract(null); setShowContractForm(false); }
+  };
+
   // 退職処理
   const handleRetire = async () => {
     if (!showRetireModal) return;
@@ -803,6 +812,7 @@ function DashboardContent() {
                           <button onClick={(e) => { e.stopPropagation(); setEditContract(c); setShowContractForm(true); }} style={{ padding: "3px 10px", fontSize: 11, color: C.navy, background: C.pale, border: "none", borderRadius: 4, cursor: "pointer" }}>編集</button>
                           <button onClick={(e) => { e.stopPropagation(); setPreviewContract(c); }} style={{ padding: "3px 10px", fontSize: 11, color: C.navy, background: C.pale, border: "none", borderRadius: 4, cursor: "pointer" }}>プレビュー</button>
                           <button onClick={(e) => { e.stopPropagation(); setAutoPdf(true); setPreviewContract(c); }} style={{ padding: "3px 10px", fontSize: 11, color: C.navy, background: C.pale, border: "none", borderRadius: 4, cursor: "pointer" }}>PDF</button>
+                          <button onClick={(e) => { e.stopPropagation(); handleDeleteContract(c); }} style={{ padding: "3px 10px", fontSize: 11, color: C.red, background: "#fff0f0", border: "none", borderRadius: 4, cursor: "pointer" }}>削除</button>
                         </div>
                       </div>
                       <div style={{ display: "flex", gap: 20, flexWrap: "wrap", fontSize: 12, color: C.gray }}>
