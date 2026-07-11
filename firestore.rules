@@ -1,0 +1,58 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- ヘルパー ---
+    function signedIn() {
+      return request.auth != null;
+    }
+    // 既存ドキュメントの所有者が本人か（read / update / delete 用）
+    function ownsExisting() {
+      return resource.data.userId == request.auth.uid;
+    }
+    // これから書くドキュメントの所有者が本人か（create / update 用）
+    function ownsNew() {
+      return request.resource.data.userId == request.auth.uid;
+    }
+
+    // --- ユーザー本人のプロフィール（ドキュメントIDがuid） ---
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    // --- userId フィールドで所有者を持つ業務データ ---
+    match /companyInfo/{docId} {
+      allow read:   if signedIn() && ownsExisting();
+      allow create: if signedIn() && ownsNew();
+      allow update: if signedIn() && ownsExisting() && ownsNew();
+      allow delete: if signedIn() && ownsExisting();
+    }
+
+    match /departments/{docId} {
+      allow read:   if signedIn() && ownsExisting();
+      allow create: if signedIn() && ownsNew();
+      allow update: if signedIn() && ownsExisting() && ownsNew();
+      allow delete: if signedIn() && ownsExisting();
+    }
+
+    match /employees/{docId} {
+      allow read:   if signedIn() && ownsExisting();
+      allow create: if signedIn() && ownsNew();
+      allow update: if signedIn() && ownsExisting() && ownsNew();
+      allow delete: if signedIn() && ownsExisting();
+    }
+
+    match /contracts/{docId} {
+      allow read:   if signedIn() && ownsExisting();
+      allow create: if signedIn() && ownsNew();
+      allow update: if signedIn() && ownsExisting() && ownsNew();
+      allow delete: if signedIn() && ownsExisting();
+    }
+
+    // 上記以外は全拒否（新コレクションを作ったら明示的にルールを足すこと）
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

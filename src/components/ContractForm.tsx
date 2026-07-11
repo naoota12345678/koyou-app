@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { C, Company, Department, Contract, Employee } from "@/lib/types";
-import { calcInsurance, calcIsTokutei, calcDocumentType, documentTypeLabel } from "@/lib/insurance";
+import { calcInsurance, calcIsTokutei, calcDocumentType, documentTypeLabel, employmentProspect } from "@/lib/insurance";
 import { FormField, SmallInput, CheckField, SelectField, RadioGroup, TextareaField } from "./FormParts";
 import ContractPreview from "./ContractPreview";
 import { User } from "firebase/auth";
@@ -106,6 +106,7 @@ export default function ContractForm({ user, employee, company, department, allE
   const isEdit = !!editContract;
   const [step, setStep] = useState(1);
   const [savedContract, setSavedContract] = useState<Contract | null>(null);
+  const [showJudgmentInfo, setShowJudgmentInfo] = useState(false);
 
   // 編集時はその契約をベースに、新規は前回の契約をベースに
   const [form, setForm] = useState<ContractFormData>(() => {
@@ -204,10 +205,30 @@ export default function ContractForm({ user, employee, company, department, allE
     f("totalSalary", total);
   }, [form.basicSalary, form.hourlyWage, form.fixedOvertimeAmount, form.commuteAllowance, form.commuteAllowanceType, form.weeklyDays, form.salaryType, form.weeklyHours, otherAllowancesTotal]);
 
+  // 8.8万円判定用の所定内賃金（基本給＋その他手当。通勤手当・固定残業・賞与は法令上除外）
+  const judgmentSalary = form.salaryType === "monthly"
+    ? (form.basicSalary || 0) + otherAllowancesTotal
+    : Math.round((form.hourlyWage || 0) * (form.weeklyHours || 0) * (52 / 12)) + otherAllowancesTotal;
+
+  // 雇用見込み（社保「2か月超」・雇保「31日以上」）
+  const prospect = employmentProspect(
+    form.isYuki,
+    { y: form.contractStartYear, m: form.contractStartMonth, d: form.contractStartDay },
+    { y: form.contractEndYear, m: form.contractEndMonth, d: form.contractEndDay },
+    form.renewalType
+  );
+
   // 社保・雇用保険の自動判定
   const isTokutei = calcIsTokutei(allEmployees, allContracts);
   const autoInsurance = calcInsurance(
-    { weeklyHours: form.weeklyHours, totalSalary: form.totalSalary, studentType: form.studentType },
+    {
+      weeklyHours: form.weeklyHours,
+      judgmentSalary,
+      studentType: form.studentType,
+      overTwoMonths: prospect.overTwoMonths,
+      atLeast31Days: prospect.atLeast31Days,
+      companyWeeklyHours: company?.defaultWeeklyHours,
+    },
     isTokutei
   );
   const finalSocial = form.socialInsuranceOverride ? form.socialInsuranceManual : autoInsurance.socialInsurance;
@@ -626,11 +647,37 @@ export default function ContractForm({ user, employee, company, department, allE
             </div>
             <div style={{ borderTop: `1px solid ${C.light}`, paddingTop: 14, marginTop: 4 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 10 }}>社会保険・雇用保険（自動判定）</div>
-              <div style={{ display: "flex", gap: 24, marginBottom: 8 }}>
+              <div style={{ display: "flex", gap: 24, marginBottom: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <div style={{ fontSize: 13 }}>社会保険: <strong style={{ color: finalSocial ? C.green : C.red }}>{finalSocial ? "加入" : "非加入"}</strong></div>
                 <div style={{ fontSize: 13 }}>雇用保険: <strong style={{ color: finalEmployment ? C.green : C.red }}>{finalEmployment ? "加入" : "非加入"}</strong></div>
                 <div style={{ fontSize: 12, color: C.gray }}>特定適用: {isTokutei ? "該当" : "非該当"}</div>
+                <div style={{ fontSize: 12, color: C.gray, display: "flex", alignItems: "center", gap: 4, position: "relative" }}>
+                  8.8万判定額: <strong style={{ color: C.navy }}>{judgmentSalary.toLocaleString()}円</strong>
+                  <span
+                    onClick={() => setShowJudgmentInfo((v) => !v)}
+                    style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, borderRadius: "50%", background: C.navy, color: C.white, fontSize: 11, fontWeight: 700 }}
+                    title="この判定額について"
+                  >
+                    i
+                  </span>
+                  {showJudgmentInfo && (
+                    <div style={{ position: "absolute", top: 22, left: 0, zIndex: 10, width: 320, padding: "12px 14px", background: C.white, border: `1px solid ${C.gold}`, borderRadius: 8, boxShadow: "0 4px 16px rgba(0,0,0,0.15)", fontSize: 12, color: "#444", lineHeight: 1.7 }}>
+                      <div style={{ fontWeight: 700, color: C.navy, marginBottom: 6 }}>社会保険の8.8万円判定について</div>
+                      <div>判定額には<strong>基本給＋その他手当</strong>が含まれます。</div>
+                      <div style={{ marginTop: 6 }}>法令上、次は判定額から<strong>除きます</strong>：通勤手当／固定残業・割増賃金／賞与・臨時の賃金／家族手当・精皆勤手当。</div>
+                      <div style={{ marginTop: 6, color: C.gray }}>家族手当・精皆勤手当を「その他手当」に入れている場合は判定額が高めに出ます。実態と違うときは下の「判定結果を手動で変更する」で調整してください。</div>
+                      <div style={{ marginTop: 8, textAlign: "right" }}>
+                        <button type="button" onClick={() => setShowJudgmentInfo(false)} style={{ fontSize: 11, color: C.navy, background: C.pale, border: "none", borderRadius: 4, padding: "2px 10px", cursor: "pointer" }}>閉じる</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
+              {company?.defaultWeeklyHours && company.defaultWeeklyHours !== 40 && (
+                <div style={{ fontSize: 11, color: "#b26a00", background: "#fff8e1", borderRadius: 4, padding: "6px 10px", marginBottom: 8 }}>
+                  この会社の通常週所定は{company.defaultWeeklyHours}時間です。社会保険の4分の3基準は{(company.defaultWeeklyHours * 0.75).toFixed(2).replace(/\.00$/, "")}時間で判定しています。
+                </div>
+              )}
               <CheckField label="厚生年金基金に加入" checked={form.pensionFund} onChange={(v) => f("pensionFund", v)} />
               <CheckField label="判定結果を手動で変更する" checked={form.socialInsuranceOverride} onChange={(v) => { f("socialInsuranceOverride", v); f("employmentInsuranceOverride", v); }} />
               {form.socialInsuranceOverride && (
