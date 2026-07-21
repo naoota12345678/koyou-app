@@ -244,10 +244,10 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                       );
                     }
                     if (sys === "固定") {
-                      const hDisp = contract.weeklyHoursMax ? `${contract.weeklyHours || 40}〜${contract.weeklyHoursMax}` : String(contract.weeklyHours || 40);
+                      const hDisp = contract.weeklyHoursUnder ? `${contract.weeklyHoursUnder}時間未満` : contract.weeklyHoursMax ? `${contract.weeklyHours || 40}〜${contract.weeklyHoursMax}時間` : `${contract.weeklyHours || 40}時間`;
                       const dDisp = contract.weeklyDaysMax ? `${contract.weeklyDays || 5}〜${contract.weeklyDaysMax}` : String(contract.weeklyDays || 5);
                       return (
-                        <div>※上記時間内で週所定労働時間数平均{hDisp}時間・週所定労働日数{dDisp}日に調整を行なう</div>
+                        <div>※上記時間内で週所定労働時間数平均{hDisp}・週所定労働日数{dDisp}日に調整を行なう</div>
                       );
                     }
                     if (sys) {
@@ -259,11 +259,11 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                         "みなし事業場外": "事業場外みなし労働時間制",
                       };
                       const label = labels[sys] || sys;
-                      const hDisp2 = contract.weeklyHoursMax ? `${contract.weeklyHours || 40}〜${contract.weeklyHoursMax}` : String(contract.weeklyHours || 40);
+                      const hDisp2 = contract.weeklyHoursUnder ? `${contract.weeklyHoursUnder}時間未満` : contract.weeklyHoursMax ? `${contract.weeklyHours || 40}〜${contract.weeklyHoursMax}時間` : `${contract.weeklyHours || 40}時間`;
                       const dDisp2 = contract.weeklyDaysMax ? `${contract.weeklyDays || 5}〜${contract.weeklyDaysMax}` : String(contract.weeklyDays || 5);
                       const refDoc = sys === "変形1年" ? "年間カレンダーを参照" : "シフト表を参照";
                       return (
-                        <div>※{label}をとるため、上記時間内で週所定労働時間数平均{hDisp2}時間・週所定労働日数{dDisp2}日にシフト調整を行なう（{refDoc}）。</div>
+                        <div>※{label}をとるため、上記時間内で週所定労働時間数平均{hDisp2}・週所定労働日数{dDisp2}日にシフト調整を行なう（{refDoc}）。</div>
                       );
                     }
                     return null;
@@ -392,7 +392,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                     {contract.remarks && <div>{contract.remarks}</div>}
                     {contract.dependentCertNote && (() => {
                       const hourly = contract.hourlyWage || 0;
-                      const hours = contract.weeklyHours || 0;
+                      const hours = contract.weeklyHoursUnder ? contract.weeklyHoursUnder - 1 : contract.weeklyHours || 0;
                       const commuteYear = contract.commuteAllowanceType === "daily"
                         ? (contract.commuteAllowance || 0) * (contract.weeklyDays || 5) * 52
                         : (contract.commuteAllowance || 0) * 12;

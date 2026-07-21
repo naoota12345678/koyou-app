@@ -344,6 +344,7 @@ export default function CsvImport({ user, company, onClose, onDone }: Props) {
           endMinute: row.endMinute,
           weeklyHours: row.weeklyHours,
           weeklyHoursMax: 0,
+          weeklyHoursUnder: 0,
           workTimeSystem: row.workTimeSystem,
           hasFlexibleSchedule: row.hasFlexibleSchedule,
           weeklyDays: 5,

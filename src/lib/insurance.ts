@@ -5,9 +5,10 @@ import { Employee, Contract } from "./types";
 //   会社の通常週所定が40時間以外の場合は近似がずれる点に留意（契約作成画面で注意表示）。
 export function calcIsTokutei(employees: Employee[], contracts: Contract[]): boolean {
   const activeEmpIds = new Set(employees.filter((e) => e.status === "active").map((e) => e.id));
-  const count = contracts.filter(
-    (c) => activeEmpIds.has(c.employeeId) && c.weeklyHours >= 30
-  ).length;
+  const count = contracts.filter((c) => {
+    const h = c.weeklyHoursUnder ? c.weeklyHoursUnder - 1 : c.weeklyHours;
+    return activeEmpIds.has(c.employeeId) && h >= 30;
+  }).length;
   return count >= 51;
 }
 

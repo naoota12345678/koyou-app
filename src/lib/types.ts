@@ -103,6 +103,7 @@ export type Contract = {
   additionalShiftPatterns: { startHour: string; startMinute: string; endHour: string; endMinute: string }[];
   weeklyHours: number;
   weeklyHoursMax: number; // 範囲の上限（0なら範囲なし、例: weeklyHours=20, weeklyHoursMax=25 → "20〜25時間"）
+  weeklyHoursUnder: number; // 「◯時間未満」表記（0=通常の数値表記。20→"20時間未満"、30→"30時間未満"。判定・計算は◯-1時間として扱う）
   weeklyDays: number;
   weeklyDaysMax: number; // 範囲の上限（0なら範囲なし）
   dependentCertNote: boolean; // 被扶養者認定に関する補足

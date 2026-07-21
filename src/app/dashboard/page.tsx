@@ -820,7 +820,7 @@ function DashboardContent() {
                         <span>{c.employmentType}</span>
                         <span>{c.isYuki ? `有期（〜令和${c.contractEndYear}年${c.contractEndMonth}月${c.contractEndDay}日）` : "無期"}</span>
                         <span>{c.salaryType === "monthly" ? `月給 ${c.basicSalary?.toLocaleString()}円` : `時給 ${c.hourlyWage?.toLocaleString()}円`}</span>
-                        <span>週{c.weeklyHours}h</span>
+                        <span>{c.weeklyHoursUnder ? `週${c.weeklyHoursUnder}h未満` : `週${c.weeklyHours}h`}</span>
                       </div>
                     </div>
                   ))}

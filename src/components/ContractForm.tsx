@@ -39,6 +39,7 @@ type ContractFormData = {
   additionalShiftPatterns: { startHour: string; startMinute: string; endHour: string; endMinute: string }[];
   weeklyHours: number;
   weeklyHoursMax: number;
+  weeklyHoursUnder: number;
   weeklyDays: number;
   weeklyDaysMax: number;
   dependentCertNote: boolean;
@@ -141,6 +142,7 @@ export default function ContractForm({ user, employee, company, department, allE
       additionalShiftPatterns: prev?.additionalShiftPatterns || [],
       weeklyHours: prev?.weeklyHours || company?.defaultWeeklyHours || 40,
       weeklyHoursMax: prev?.weeklyHoursMax || 0,
+      weeklyHoursUnder: prev?.weeklyHoursUnder || 0,
       weeklyDays: prev?.weeklyDays || company?.defaultWeeklyDays || 5,
       weeklyDaysMax: prev?.weeklyDaysMax || 0,
       dependentCertNote: prev?.dependentCertNote ?? false,
@@ -190,6 +192,9 @@ export default function ContractForm({ user, employee, company, department, allE
   const f = (key: keyof ContractFormData, val: unknown) =>
     setForm((p) => ({ ...p, [key]: val }));
 
+  // 「◯時間未満」表記時は ◯-1時間 として判定・計算（加入側に安全）
+  const effectiveWeeklyHours = form.weeklyHoursUnder > 0 ? form.weeklyHoursUnder - 1 : form.weeklyHours;
+
   // 総支給額の自動計算
   const otherAllowancesTotal = form.otherAllowances.reduce((sum, a) => sum + (a.amount || 0), 0);
   useEffect(() => {
@@ -200,15 +205,15 @@ export default function ContractForm({ user, employee, company, department, allE
         : (form.commuteAllowance || 0);
       total = (form.basicSalary || 0) + (form.fixedOvertimeAmount || 0) + commuteMonthly + otherAllowancesTotal;
     } else {
-      total = (form.hourlyWage || 0) * (form.weeklyHours || 0) * 4 + (form.commuteAllowance || 0) + otherAllowancesTotal;
+      total = (form.hourlyWage || 0) * (effectiveWeeklyHours || 0) * 4 + (form.commuteAllowance || 0) + otherAllowancesTotal;
     }
     f("totalSalary", total);
-  }, [form.basicSalary, form.hourlyWage, form.fixedOvertimeAmount, form.commuteAllowance, form.commuteAllowanceType, form.weeklyDays, form.salaryType, form.weeklyHours, otherAllowancesTotal]);
+  }, [form.basicSalary, form.hourlyWage, form.fixedOvertimeAmount, form.commuteAllowance, form.commuteAllowanceType, form.weeklyDays, form.salaryType, effectiveWeeklyHours, otherAllowancesTotal]);
 
   // 8.8万円判定用の所定内賃金（基本給＋その他手当。通勤手当・固定残業・賞与は法令上除外）
   const judgmentSalary = form.salaryType === "monthly"
     ? (form.basicSalary || 0) + otherAllowancesTotal
-    : Math.round((form.hourlyWage || 0) * (form.weeklyHours || 0) * (52 / 12)) + otherAllowancesTotal;
+    : Math.round((form.hourlyWage || 0) * (effectiveWeeklyHours || 0) * (52 / 12)) + otherAllowancesTotal;
 
   // 雇用見込み（社保「2か月超」・雇保「31日以上」）
   const prospect = employmentProspect(
@@ -222,7 +227,7 @@ export default function ContractForm({ user, employee, company, department, allE
   const isTokutei = calcIsTokutei(allEmployees, allContracts);
   const autoInsurance = calcInsurance(
     {
-      weeklyHours: form.weeklyHours,
+      weeklyHours: effectiveWeeklyHours,
       judgmentSalary,
       studentType: form.studentType,
       overTwoMonths: prospect.overTwoMonths,
@@ -274,6 +279,7 @@ export default function ContractForm({ user, employee, company, department, allE
       additionalShiftPatterns: form.additionalShiftPatterns,
       weeklyHours: form.weeklyHours,
       weeklyHoursMax: form.weeklyHoursMax,
+      weeklyHoursUnder: form.weeklyHoursUnder,
       weeklyDays: form.weeklyDays,
       weeklyDaysMax: form.weeklyDaysMax,
       dependentCertNote: form.dependentCertNote,
@@ -538,11 +544,22 @@ export default function ContractForm({ user, employee, company, department, allE
               { value: "みなし企画業務型", label: "みなし労働（企画業務型）" },
             ]} />
             <CheckField label="始業・終業の繰り上げ・繰り下げあり" checked={form.hasFlexibleSchedule} onChange={(v) => f("hasFlexibleSchedule", v)} />
-            <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}>
-              <FormField label="週所定労働時間" value={String(form.weeklyHours)} onChange={(v) => f("weeklyHours", Number(v) || 0)} type="number" />
-              <span style={{ fontSize: 13, paddingBottom: 8 }}>〜</span>
-              <FormField label="上限（0で範囲なし）" value={String(form.weeklyHoursMax)} onChange={(v) => f("weeklyHoursMax", Number(v) || 0)} type="number" />
-            </div>
+            <SelectField label="週所定労働時間の表記" value={String(form.weeklyHoursUnder)} onChange={(v) => f("weeklyHoursUnder", Number(v) || 0)} options={[
+              { value: "0", label: "数値で指定（範囲可）" },
+              { value: "20", label: "20時間未満" },
+              { value: "30", label: "30時間未満" },
+            ]} />
+            {form.weeklyHoursUnder > 0 ? (
+              <div style={{ fontSize: 11, color: "#b26a00", background: "#fff8e1", borderRadius: 4, padding: "6px 10px" }}>
+                契約書には「週{form.weeklyHoursUnder}時間未満」と記載されます。社会保険・雇用保険の判定と時給の総支給額は週{form.weeklyHoursUnder - 1}時間として計算します（加入側に安全な扱い）。
+              </div>
+            ) : (
+              <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}>
+                <FormField label="週所定労働時間" value={String(form.weeklyHours)} onChange={(v) => f("weeklyHours", Number(v) || 0)} type="number" />
+                <span style={{ fontSize: 13, paddingBottom: 8 }}>〜</span>
+                <FormField label="上限（0で範囲なし）" value={String(form.weeklyHoursMax)} onChange={(v) => f("weeklyHoursMax", Number(v) || 0)} type="number" />
+              </div>
+            )}
             <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}>
               <FormField label="週所定労働日数" value={String(form.weeklyDays)} onChange={(v) => f("weeklyDays", Number(v) || 0)} type="number" />
               <span style={{ fontSize: 13, paddingBottom: 8 }}>〜</span>
@@ -730,7 +747,7 @@ export default function ContractForm({ user, employee, company, department, allE
             <ConfirmRow label="就業場所" value={form.workplaceInitial} />
             <ConfirmRow label="業務内容" value={form.jobContentInitial} />
             <ConfirmRow label="勤務時間" value={`${form.startHour}:${form.startMinute}〜${form.endHour}:${form.endMinute}`} />
-            <ConfirmRow label="週所定労働" value={`${form.weeklyHours}${form.weeklyHoursMax ? `〜${form.weeklyHoursMax}` : ""}時間 / ${form.weeklyDays}${form.weeklyDaysMax ? `〜${form.weeklyDaysMax}` : ""}日`} />
+            <ConfirmRow label="週所定労働" value={`${form.weeklyHoursUnder ? `${form.weeklyHoursUnder}時間未満` : `${form.weeklyHours}${form.weeklyHoursMax ? `〜${form.weeklyHoursMax}` : ""}時間`} / ${form.weeklyDays}${form.weeklyDaysMax ? `〜${form.weeklyDaysMax}` : ""}日`} />
             <ConfirmRow label="休日" value={form.holidayType === "固定" ? `毎週${form.holidayFixedDays.join("・")}曜日` : form.holidayType === "自由記載" ? form.holidayNote : "シフトによる休日"} />
             <ConfirmRow label="賃金" value={form.salaryType === "monthly" ? `月給 ${form.basicSalary.toLocaleString()}円` : `時給 ${form.hourlyWage.toLocaleString()}円`} />
             {form.salaryType === "monthly" && form.commuteAllowanceType === "monthly" && (
