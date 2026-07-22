@@ -110,6 +110,7 @@ export type Contract = {
   holidayType: string; // "シフト" | "固定" | "自由記載"
   holidayFixedDays: string[]; // 固定休の曜日（例: ["水", "日"]）
   holidayNote: string; // 自由記載の休日説明
+  condolenceLeavePaid: boolean; // 慶弔休暇が有給か（false=無給。未設定の既存契約は無給扱い）
   workTimeSystem: string; // "固定" | "変形1カ月" | "変形1年" | "変形1週間" | "フレックス" | "みなし事業場外" | "みなし専門型" | "みなし企画業務型"
   hasFlexibleSchedule: boolean; // 繰り上げ繰り下げの有無
   breakTimeType: string; // "法定" | "カスタム"
