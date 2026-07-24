@@ -353,6 +353,7 @@ export default function CsvImport({ user, company, onClose, onDone }: Props) {
           holidayType: "シフト",
           holidayFixedDays: [],
           holidayNote: "",
+          condolenceLeaveType: "無給",
           condolenceLeavePaid: false,
           breakTimeType: "法定",
           breakTimeCustom: "",

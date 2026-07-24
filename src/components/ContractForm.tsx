@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { C, Company, Department, Contract, Employee } from "@/lib/types";
+import { C, Company, Department, Contract, Employee, resolveCondolenceLeaveType } from "@/lib/types";
 import { calcInsurance, calcIsTokutei, calcDocumentType, documentTypeLabel, employmentProspect } from "@/lib/insurance";
 import { FormField, SmallInput, CheckField, SelectField, RadioGroup, TextareaField } from "./FormParts";
 import ContractPreview from "./ContractPreview";
@@ -46,7 +46,7 @@ type ContractFormData = {
   holidayType: string;
   holidayFixedDays: string[];
   holidayNote: string;
-  condolenceLeavePaid: boolean;
+  condolenceLeaveType: string; // "なし" | "無給" | "有給"
   workTimeSystem: string;
   hasFlexibleSchedule: boolean;
   breakTimeType: string;
@@ -150,7 +150,7 @@ export default function ContractForm({ user, employee, company, department, allE
       holidayType: prev?.holidayType || "シフト",
       holidayFixedDays: prev?.holidayFixedDays || [],
       holidayNote: prev?.holidayNote || "",
-      condolenceLeavePaid: prev?.condolenceLeavePaid ?? false,
+      condolenceLeaveType: prev ? resolveCondolenceLeaveType(prev) : "無給",
       workTimeSystem: prev?.workTimeSystem || "固定",
       hasFlexibleSchedule: prev?.hasFlexibleSchedule ?? false,
       breakTimeType: prev?.breakTimeType || "法定",
@@ -288,7 +288,8 @@ export default function ContractForm({ user, employee, company, department, allE
       holidayType: form.holidayType,
       holidayFixedDays: form.holidayFixedDays,
       holidayNote: form.holidayNote,
-      condolenceLeavePaid: form.condolenceLeavePaid,
+      condolenceLeaveType: form.condolenceLeaveType,
+      condolenceLeavePaid: form.condolenceLeaveType === "有給", // 旧フィールドも互換のため保存
       workTimeSystem: form.workTimeSystem,
       hasFlexibleSchedule: form.hasFlexibleSchedule,
       breakTimeType: form.breakTimeType,
@@ -587,8 +588,8 @@ export default function ContractForm({ user, employee, company, department, allE
             {form.holidayType === "自由記載" && (
               <TextareaField label="休日（自由記載）" value={form.holidayNote} onChange={(v) => f("holidayNote", v)} placeholder="例：日曜日、会社が指定した水曜日、会社が指定した国民の祝日、その他会社が指定した日" rows={3} />
             )}
-            <RadioGroup label="慶弔休暇" value={form.condolenceLeavePaid ? "有給" : "無給"} onChange={(v) => f("condolenceLeavePaid", v === "有給")} options={[
-              { value: "無給", label: "無給" }, { value: "有給", label: "有給" },
+            <RadioGroup label="慶弔休暇" value={form.condolenceLeaveType} onChange={(v) => f("condolenceLeaveType", v)} options={[
+              { value: "無給", label: "無給" }, { value: "有給", label: "有給" }, { value: "なし", label: "設けない" },
             ]} />
             <RadioGroup label="休憩時間" value={form.breakTimeType} onChange={(v) => f("breakTimeType", v)} options={[
               { value: "法定", label: "法定通り（6h超→45分、8h超→60分）" }, { value: "カスタム", label: "自由記載" },
@@ -758,7 +759,7 @@ export default function ContractForm({ user, employee, company, department, allE
             <ConfirmRow label="勤務時間" value={`${form.startHour}:${form.startMinute}〜${form.endHour}:${form.endMinute}`} />
             <ConfirmRow label="週所定労働" value={`${form.weeklyHoursUnder ? `${form.weeklyHoursUnder}時間未満` : `${form.weeklyHours}${form.weeklyHoursMax ? `〜${form.weeklyHoursMax}` : ""}時間`} / ${form.weeklyDays}${form.weeklyDaysMax ? `〜${form.weeklyDaysMax}` : ""}日`} />
             <ConfirmRow label="休日" value={form.holidayType === "固定" ? `毎週${form.holidayFixedDays.join("・")}曜日` : form.holidayType === "自由記載" ? form.holidayNote : "シフトによる休日"} />
-            <ConfirmRow label="慶弔休暇" value={form.condolenceLeavePaid ? "有給" : "無給"} />
+            <ConfirmRow label="慶弔休暇" value={form.condolenceLeaveType === "なし" ? "設けない" : form.condolenceLeaveType} />
             <ConfirmRow label="賃金" value={form.salaryType === "monthly" ? `月給 ${form.basicSalary.toLocaleString()}円` : `時給 ${form.hourlyWage.toLocaleString()}円`} />
             {form.salaryType === "monthly" && form.commuteAllowanceType === "monthly" && (
               <ConfirmRow label="総支給額" value={`${form.totalSalary.toLocaleString()}円`} />

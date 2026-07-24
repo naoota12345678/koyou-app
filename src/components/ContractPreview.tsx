@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect, useCallback } from "react";
-import { C, Company, Contract, Employee } from "@/lib/types";
+import { C, Company, Contract, Employee, resolveCondolenceLeaveType } from "@/lib/types";
 
 type Props = {
   contract: Contract;
@@ -62,6 +62,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
   const workRulesLocation = contract.workRulesLocation || company?.workRulesLocation || "";
   const retirementAge = contract.retirementAge || "60";
   const retirementNoticeDays = contract.retirementNoticeDays || "30日";
+  const condolenceLeaveType = resolveCondolenceLeaveType(contract);
 
   // 表セルスタイル
   const thStyle: React.CSSProperties = {
@@ -305,9 +306,12 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                 <td style={thStyle}>休暇</td>
                 <td style={tdStyle}>
                   <div>１　年次有給休暇　６ヶ月継続勤務した場合：労働基準法に準ずる。</div>
-                  <div>
-                    ２　その他の休暇　①有給の休暇（　<span style={markStyle}>{contract.condolenceLeavePaid ? "慶弔休暇" : "無"}</span>　）、
-                    ②無給の休暇（　<span style={markStyle}>{contract.condolenceLeavePaid ? "無" : "慶弔休暇"}</span>　）
+                  <div>２　その他の休暇</div>
+                  <div style={{ paddingLeft: "1.5em" }}>
+                    有給（　{condolenceLeaveType === "有給" ? <span style={markStyle}>慶弔休暇</span> : "　　　　"}　）
+                  </div>
+                  <div style={{ paddingLeft: "1.5em" }}>
+                    無給（　{condolenceLeaveType === "無給" ? <span style={markStyle}>慶弔休暇</span> : "　　　　"}　）
                   </div>
                 </td>
               </tr>
