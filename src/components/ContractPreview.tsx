@@ -308,10 +308,10 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                   <div>１　年次有給休暇　６ヶ月継続勤務した場合：労働基準法に準ずる。</div>
                   <div>２　その他の休暇</div>
                   <div style={{ paddingLeft: "1.5em" }}>
-                    有給（　{condolenceLeaveType === "有給" ? <span style={markStyle}>慶弔休暇</span> : "　　　　"}　）
+                    有給（　{condolenceLeaveType === "有給" && <><span style={markStyle}>慶弔休暇</span>、</>}就業規則による　）
                   </div>
                   <div style={{ paddingLeft: "1.5em" }}>
-                    無給（　{condolenceLeaveType === "無給" ? <span style={markStyle}>慶弔休暇</span> : "　　　　"}　）
+                    無給（　{condolenceLeaveType === "無給" && <><span style={markStyle}>慶弔休暇</span>、</>}就業規則による　）
                   </div>
                 </td>
               </tr>
