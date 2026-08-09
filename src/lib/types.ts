@@ -20,6 +20,10 @@ export type Company = {
   retirementAllowanceDefault: boolean;
   retirementAllowanceDetail: string;
   workRulesLocation: string;
+  // 雇用管理の改善等に関する事項に係る相談窓口
+  consultationDept: string;
+  consultationPerson: string;
+  consultationContact: string;
   createdAt: unknown;
   updatedAt: unknown;
 };
@@ -160,6 +164,10 @@ export type Contract = {
   retirementNoticeDays: string; // 自己都合退職の届出（自由記載、既定は "30日以上前" 相当）
   // 就業規則保管場所（契約単位、空なら会社設定を利用）
   workRulesLocation: string;
+  // 相談窓口（契約単位、空なら会社設定を利用）
+  consultationDept: string;
+  consultationPerson: string;
+  consultationContact: string;
   // 控除
   hasDeduction: boolean;
   deductionItems: string[];

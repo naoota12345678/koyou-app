@@ -104,6 +104,11 @@ companies/{companyId}
   // その他固定
   workRulesLocation: string        // 就業規則確認場所
 
+  // 相談窓口（雇用管理の改善等に関する事項。契約側が空ならこの値を使用）
+  consultationDept: string         // 部署名
+  consultationPerson: string       // 担当者職氏名
+  consultationContact: string      // 連絡先
+
   createdAt: timestamp
   updatedAt: timestamp
 ```
@@ -196,6 +201,11 @@ contracts/{contractId}
   扶養希望: boolean                // 扶養範囲内希望
   recruitmentSource: string        // 採用経路（ハローワーク / 紹介 / 直接 / その他）
   remarks: string                  // 備考
+
+  // === 相談窓口（契約単位。空なら companyInfo の値を使用） ===
+  consultationDept: string         // 部署名
+  consultationPerson: string       // 担当者職氏名
+  consultationContact: string      // 連絡先
 
   // === 在籍ステータス ===
   status: string                   // 'active'（在職）| 'retired'（退職）| 'leave'（休職）

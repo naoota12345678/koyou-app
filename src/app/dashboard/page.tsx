@@ -73,6 +73,7 @@ function DashboardContent() {
     defaultWeeklyHours: 40, defaultWeeklyDays: 5, payClosingDay: "末日", paymentDay: "翌月25日",
     incrementDefault: true, bonusDefault: true, retirementAllowanceDefault: false,
     retirementAllowanceDetail: "", workRulesLocation: "事務所内掲示",
+    consultationDept: "", consultationPerson: "", consultationContact: "",
   });
   const [editingCompany, setEditingCompany] = useState(false);
 
@@ -178,6 +179,9 @@ function DashboardContent() {
       retirementAllowanceDefault: company?.retirementAllowanceDefault ?? false,
       retirementAllowanceDetail: company?.retirementAllowanceDetail || "",
       workRulesLocation: company?.workRulesLocation || "事務所内掲示",
+      consultationDept: company?.consultationDept || "",
+      consultationPerson: company?.consultationPerson || "",
+      consultationContact: company?.consultationContact || "",
     });
     setEditingCompany(true);
   };
@@ -513,6 +517,14 @@ function DashboardContent() {
                     </div>
                   </div>
                   <FormField label="就業規則確認場所" value={companyForm.workRulesLocation} onChange={(v) => setCompanyForm({ ...companyForm, workRulesLocation: v })} />
+                  <div style={{ borderTop: `1px solid ${C.light}`, paddingTop: 14, marginTop: 4 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 10 }}>相談窓口（雇用管理の改善等に関する事項）</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      <FormField label="部署名" value={companyForm.consultationDept} onChange={(v) => setCompanyForm({ ...companyForm, consultationDept: v })} placeholder="例：総務部" />
+                      <FormField label="担当者職氏名" value={companyForm.consultationPerson} onChange={(v) => setCompanyForm({ ...companyForm, consultationPerson: v })} placeholder="例：部長　山田太郎" />
+                      <FormField label="連絡先" value={companyForm.consultationContact} onChange={(v) => setCompanyForm({ ...companyForm, consultationContact: v })} placeholder="例：TEL 03-0000-0000" />
+                    </div>
+                  </div>
                 </div>
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 24 }}>
                   {company && <button onClick={() => setEditingCompany(false)} style={{ padding: "8px 20px", fontSize: 13, color: C.gray, background: C.cream, border: "none", borderRadius: 6, cursor: "pointer" }}>キャンセル</button>}
@@ -541,6 +553,9 @@ function DashboardContent() {
                       { label: "賞与", value: company.bonusDefault ? "あり" : "なし" },
                       { label: "退職金", value: company.retirementAllowanceDefault ? "あり" : "なし" },
                       { label: "就業規則確認場所", value: company.workRulesLocation },
+                      { label: "相談窓口 部署名", value: company.consultationDept },
+                      { label: "相談窓口 担当者", value: company.consultationPerson },
+                      { label: "相談窓口 連絡先", value: company.consultationContact },
                     ].map((row) => (
                       <tr key={row.label} style={{ borderBottom: `1px solid ${C.light}` }}>
                         <td style={{ padding: "10px 16px", fontSize: 12, fontWeight: 600, color: C.gray, width: 140 }}>{row.label}</td>

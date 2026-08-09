@@ -63,6 +63,10 @@ export default function ContractPreview({ contract, employee, company, onClose, 
   const retirementAge = contract.retirementAge || "60";
   const retirementNoticeDays = contract.retirementNoticeDays || "30日";
   const condolenceLeaveType = resolveCondolenceLeaveType(contract);
+  const consultationDept = contract.consultationDept || company?.consultationDept || "";
+  const consultationPerson = contract.consultationPerson || company?.consultationPerson || "";
+  const consultationContact = contract.consultationContact || company?.consultationContact || "";
+  const hasConsultation = !!(consultationDept || consultationPerson || consultationContact);
 
   // 表セルスタイル
   const thStyle: React.CSSProperties = {
@@ -415,6 +419,25 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                         </div>
                       );
                     })()}
+                  </td>
+                </tr>
+              )}
+
+              {/* 相談窓口 */}
+              {hasConsultation && (
+                <tr>
+                  <td style={thStyle}>相談窓口</td>
+                  <td style={tdStyle}>
+                    <div>雇用管理の改善等に関する事項に係る相談窓口</div>
+                    <div style={{ paddingLeft: "1.5em" }}>
+                      部署名（　<span style={markStyle}>{consultationDept || "　　　　"}</span>　）
+                    </div>
+                    <div style={{ paddingLeft: "1.5em" }}>
+                      担当者職氏名（　<span style={markStyle}>{consultationPerson || "　　　　"}</span>　）
+                    </div>
+                    <div style={{ paddingLeft: "1.5em" }}>
+                      連絡先（　<span style={markStyle}>{consultationContact || "　　　　"}</span>　）
+                    </div>
                   </td>
                 </tr>
               )}

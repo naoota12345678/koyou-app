@@ -84,6 +84,9 @@ type ContractFormData = {
   retirementAge: string;
   retirementNoticeDays: string;
   workRulesLocation: string;
+  consultationDept: string;
+  consultationPerson: string;
+  consultationContact: string;
 };
 
 type Props = {
@@ -188,6 +191,9 @@ export default function ContractForm({ user, employee, company, department, allE
       retirementAge: prev?.retirementAge || "60",
       retirementNoticeDays: prev?.retirementNoticeDays || "30日",
       workRulesLocation: prev?.workRulesLocation || company?.workRulesLocation || "",
+      consultationDept: prev?.consultationDept || company?.consultationDept || "",
+      consultationPerson: prev?.consultationPerson || company?.consultationPerson || "",
+      consultationContact: prev?.consultationContact || company?.consultationContact || "",
     };
   });
 
@@ -322,6 +328,9 @@ export default function ContractForm({ user, employee, company, department, allE
       retirementAge: form.retirementAge,
       retirementNoticeDays: form.retirementNoticeDays,
       workRulesLocation: form.workRulesLocation,
+      consultationDept: form.consultationDept,
+      consultationPerson: form.consultationPerson,
+      consultationContact: form.consultationContact,
       hasDeduction: form.hasDeduction,
       deductionItems: form.deductionItems,
       studentType: form.studentType,
@@ -741,6 +750,15 @@ export default function ContractForm({ user, employee, company, department, allE
               </div>
             )}
             <FormField label="備考" value={form.remarks} onChange={(v) => f("remarks", v)} />
+            <div style={{ borderTop: `1px solid ${C.light}`, paddingTop: 14, marginTop: 4 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 4 }}>相談窓口（雇用管理の改善等に関する事項）</div>
+              <div style={{ fontSize: 11, color: C.gray, marginBottom: 10 }}>※ 会社設定の内容が初期値として入ります。3欄とも空欄なら通知書に記載されません。</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <FormField label="部署名" value={form.consultationDept} onChange={(v) => f("consultationDept", v)} placeholder={company?.consultationDept || "例：総務部"} />
+                <FormField label="担当者職氏名" value={form.consultationPerson} onChange={(v) => f("consultationPerson", v)} placeholder={company?.consultationPerson || "例：部長　山田太郎"} />
+                <FormField label="連絡先" value={form.consultationContact} onChange={(v) => f("consultationContact", v)} placeholder={company?.consultationContact || "例：TEL 03-0000-0000"} />
+              </div>
+            </div>
           </div>
         )}
 
