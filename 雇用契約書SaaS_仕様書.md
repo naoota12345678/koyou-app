@@ -104,6 +104,11 @@ companies/{companyId}
   // その他固定
   workRulesLocation: string        // 就業規則確認場所
 
+  // 説明窓口（通常の労働者との待遇の相違の内容・理由等。契約側が空ならこの値を使用）
+  explanationDept: string          // 部署名
+  explanationPerson: string        // 担当者職氏名
+  explanationContact: string       // 連絡先
+
   // 相談窓口（雇用管理の改善等に関する事項。契約側が空ならこの値を使用）
   consultationDept: string         // 部署名
   consultationPerson: string       // 担当者職氏名
@@ -202,7 +207,12 @@ contracts/{contractId}
   recruitmentSource: string        // 採用経路（ハローワーク / 紹介 / 直接 / その他）
   remarks: string                  // 備考
 
-  // === 相談窓口（契約単位。空なら companyInfo の値を使用） ===
+  // === 説明窓口（待遇の相違の内容・理由等。契約単位。空なら companyInfo の値を使用） ===
+  explanationDept: string          // 部署名
+  explanationPerson: string        // 担当者職氏名
+  explanationContact: string       // 連絡先
+
+  // === 相談窓口（契約単位。空なら companyInfo の値を使用。説明窓口と同一なら通知書では「同上」） ===
   consultationDept: string         // 部署名
   consultationPerson: string       // 担当者職氏名
   consultationContact: string      // 連絡先

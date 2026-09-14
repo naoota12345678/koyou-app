@@ -20,6 +20,10 @@ export type Company = {
   retirementAllowanceDefault: boolean;
   retirementAllowanceDetail: string;
   workRulesLocation: string;
+  // 通常の労働者との待遇の相違（内容・理由）等の説明を求める窓口
+  explanationDept: string;
+  explanationPerson: string;
+  explanationContact: string;
   // 雇用管理の改善等に関する事項に係る相談窓口
   consultationDept: string;
   consultationPerson: string;
@@ -164,6 +168,10 @@ export type Contract = {
   retirementNoticeDays: string; // 自己都合退職の届出（自由記載、既定は "30日以上前" 相当）
   // 就業規則保管場所（契約単位、空なら会社設定を利用）
   workRulesLocation: string;
+  // 待遇の相違の説明窓口（契約単位、空なら会社設定を利用）
+  explanationDept: string;
+  explanationPerson: string;
+  explanationContact: string;
   // 相談窓口（契約単位、空なら会社設定を利用）
   consultationDept: string;
   consultationPerson: string;

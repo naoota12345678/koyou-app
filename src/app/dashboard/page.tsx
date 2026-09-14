@@ -73,6 +73,7 @@ function DashboardContent() {
     defaultWeeklyHours: 40, defaultWeeklyDays: 5, payClosingDay: "末日", paymentDay: "翌月25日",
     incrementDefault: true, bonusDefault: true, retirementAllowanceDefault: false,
     retirementAllowanceDetail: "", workRulesLocation: "事務所内掲示",
+    explanationDept: "", explanationPerson: "", explanationContact: "",
     consultationDept: "", consultationPerson: "", consultationContact: "",
   });
   const [editingCompany, setEditingCompany] = useState(false);
@@ -179,6 +180,9 @@ function DashboardContent() {
       retirementAllowanceDefault: company?.retirementAllowanceDefault ?? false,
       retirementAllowanceDetail: company?.retirementAllowanceDetail || "",
       workRulesLocation: company?.workRulesLocation || "事務所内掲示",
+      explanationDept: company?.explanationDept || "",
+      explanationPerson: company?.explanationPerson || "",
+      explanationContact: company?.explanationContact || "",
       consultationDept: company?.consultationDept || "",
       consultationPerson: company?.consultationPerson || "",
       consultationContact: company?.consultationContact || "",
@@ -518,6 +522,14 @@ function DashboardContent() {
                   </div>
                   <FormField label="就業規則確認場所" value={companyForm.workRulesLocation} onChange={(v) => setCompanyForm({ ...companyForm, workRulesLocation: v })} />
                   <div style={{ borderTop: `1px solid ${C.light}`, paddingTop: 14, marginTop: 4 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 10 }}>説明窓口（通常の労働者との待遇の相違の内容・理由等）</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      <FormField label="部署名" value={companyForm.explanationDept} onChange={(v) => setCompanyForm({ ...companyForm, explanationDept: v })} placeholder="例：総務部" />
+                      <FormField label="担当者職氏名" value={companyForm.explanationPerson} onChange={(v) => setCompanyForm({ ...companyForm, explanationPerson: v })} placeholder="例：部長　山田太郎" />
+                      <FormField label="連絡先" value={companyForm.explanationContact} onChange={(v) => setCompanyForm({ ...companyForm, explanationContact: v })} placeholder="例：TEL 03-0000-0000" />
+                    </div>
+                  </div>
+                  <div style={{ borderTop: `1px solid ${C.light}`, paddingTop: 14, marginTop: 4 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 10 }}>相談窓口（雇用管理の改善等に関する事項）</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                       <FormField label="部署名" value={companyForm.consultationDept} onChange={(v) => setCompanyForm({ ...companyForm, consultationDept: v })} placeholder="例：総務部" />
@@ -553,6 +565,9 @@ function DashboardContent() {
                       { label: "賞与", value: company.bonusDefault ? "あり" : "なし" },
                       { label: "退職金", value: company.retirementAllowanceDefault ? "あり" : "なし" },
                       { label: "就業規則確認場所", value: company.workRulesLocation },
+                      { label: "説明窓口 部署名", value: company.explanationDept },
+                      { label: "説明窓口 担当者", value: company.explanationPerson },
+                      { label: "説明窓口 連絡先", value: company.explanationContact },
                       { label: "相談窓口 部署名", value: company.consultationDept },
                       { label: "相談窓口 担当者", value: company.consultationPerson },
                       { label: "相談窓口 連絡先", value: company.consultationContact },

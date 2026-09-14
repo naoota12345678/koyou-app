@@ -67,6 +67,15 @@ export default function ContractPreview({ contract, employee, company, onClose, 
   const consultationPerson = contract.consultationPerson || company?.consultationPerson || "";
   const consultationContact = contract.consultationContact || company?.consultationContact || "";
   const hasConsultation = !!(consultationDept || consultationPerson || consultationContact);
+  const explanationDept = contract.explanationDept || company?.explanationDept || "";
+  const explanationPerson = contract.explanationPerson || company?.explanationPerson || "";
+  const explanationContact = contract.explanationContact || company?.explanationContact || "";
+  const hasExplanation = !!(explanationDept || explanationPerson || explanationContact);
+  // 説明窓口と相談窓口が同じなら相談窓口は「同上」（厚労省モデル様式 記載要領12）
+  const consultationSameAsExplanation = hasExplanation
+    && consultationDept === explanationDept
+    && consultationPerson === explanationPerson
+    && consultationContact === explanationContact;
 
   // 表セルスタイル
   const thStyle: React.CSSProperties = {
@@ -424,20 +433,44 @@ export default function ContractPreview({ contract, employee, company, onClose, 
               )}
 
               {/* 相談窓口 */}
-              {hasConsultation && (
+              {(hasExplanation || hasConsultation) && (
                 <tr>
                   <td style={thStyle}>相談窓口</td>
                   <td style={tdStyle}>
-                    <div>雇用管理の改善等に関する事項に係る相談窓口</div>
-                    <div style={{ paddingLeft: "1.5em" }}>
-                      部署名（　<span style={markStyle}>{consultationDept || "　　　　"}</span>　）
-                    </div>
-                    <div style={{ paddingLeft: "1.5em" }}>
-                      担当者職氏名（　<span style={markStyle}>{consultationPerson || "　　　　"}</span>　）
-                    </div>
-                    <div style={{ paddingLeft: "1.5em" }}>
-                      連絡先（　<span style={markStyle}>{consultationContact || "　　　　"}</span>　）
-                    </div>
+                    {hasExplanation && (
+                      <>
+                        <div>・次の窓口に対して通常の労働者との間の待遇の相違（内容・理由）等について説明を求めることができる。</div>
+                        <div style={{ paddingLeft: "1.5em" }}>
+                          部署名（　<span style={markStyle}>{explanationDept || "　　　　"}</span>　）
+                        </div>
+                        <div style={{ paddingLeft: "1.5em" }}>
+                          担当者職氏名（　<span style={markStyle}>{explanationPerson || "　　　　"}</span>　）
+                        </div>
+                        <div style={{ paddingLeft: "1.5em" }}>
+                          連絡先（　<span style={markStyle}>{explanationContact || "　　　　"}</span>　）
+                        </div>
+                      </>
+                    )}
+                    {hasConsultation && (
+                      <>
+                        <div style={{ marginTop: hasExplanation ? 4 : 0 }}>・雇用管理の改善等に関する事項に係る相談窓口</div>
+                        {consultationSameAsExplanation ? (
+                          <div style={{ paddingLeft: "1.5em" }}>同上</div>
+                        ) : (
+                          <>
+                            <div style={{ paddingLeft: "1.5em" }}>
+                              部署名（　<span style={markStyle}>{consultationDept || "　　　　"}</span>　）
+                            </div>
+                            <div style={{ paddingLeft: "1.5em" }}>
+                              担当者職氏名（　<span style={markStyle}>{consultationPerson || "　　　　"}</span>　）
+                            </div>
+                            <div style={{ paddingLeft: "1.5em" }}>
+                              連絡先（　<span style={markStyle}>{consultationContact || "　　　　"}</span>　）
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
                   </td>
                 </tr>
               )}
