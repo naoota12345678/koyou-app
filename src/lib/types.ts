@@ -145,7 +145,8 @@ export type Contract = {
   fixedOvertimeAmount: number;
   fixedOvertimeHours: number;
   commuteAllowance: number;
-  commuteAllowanceType: string; // "monthly" | "daily"
+  commuteAllowanceType: string; // "monthly" | "daily" | "teiki"（◯ヶ月分定期代）
+  commutePassMonths?: number; // 定期代が何ヶ月分か（teiki のときのみ使用）
   commuteAllowanceMax: number;
   otherAllowances: { name: string; amount: number }[];
   totalSalary: number;

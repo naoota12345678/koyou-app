@@ -59,7 +59,8 @@ type ContractFormData = {
   fixedOvertimeAmount: number;
   fixedOvertimeHours: number;
   commuteAllowance: number;
-  commuteAllowanceType: string; // "monthly" | "daily"
+  commuteAllowanceType: string; // "monthly" | "daily" | "teiki"（◯ヶ月分定期代）
+  commutePassMonths: number; // 定期代が何ヶ月分か（teiki のときのみ使用）
   commuteAllowanceMax: number;
   otherAllowances: { name: string; amount: number }[];
   totalSalary: number;
@@ -170,6 +171,7 @@ export default function ContractForm({ user, employee, company, department, allE
       fixedOvertimeHours: prev?.fixedOvertimeHours || 0,
       commuteAllowance: prev?.commuteAllowance || 0,
       commuteAllowanceType: prev?.commuteAllowanceType || "monthly",
+      commutePassMonths: prev?.commutePassMonths || 0, // 初期値は空（定期代を選んだら必ず入力させる）
       commuteAllowanceMax: prev?.commuteAllowanceMax || 0,
       otherAllowances: prev?.otherAllowances || [],
       totalSalary: 0,
@@ -214,12 +216,15 @@ export default function ContractForm({ user, employee, company, department, allE
   useEffect(() => {
     let total = 0;
     if (form.salaryType === "monthly") {
-      const commuteMonthly = form.commuteAllowanceType === "daily"
+      // 定期代（◯ヶ月分）は毎月支給ではないため総支給額に含めない
+      const commuteMonthly = form.commuteAllowanceType === "teiki"
+        ? 0
+        : form.commuteAllowanceType === "daily"
         ? Math.round((form.commuteAllowance || 0) * (form.weeklyDays || 5) * 4.3)
         : (form.commuteAllowance || 0);
       total = (form.basicSalary || 0) + (form.fixedOvertimeAmount || 0) + commuteMonthly + otherAllowancesTotal;
     } else {
-      total = (form.hourlyWage || 0) * (effectiveWeeklyHours || 0) * 4 + (form.commuteAllowance || 0) + otherAllowancesTotal;
+      total = (form.hourlyWage || 0) * (effectiveWeeklyHours || 0) * 4 + (form.commuteAllowanceType === "teiki" ? 0 : (form.commuteAllowance || 0)) + otherAllowancesTotal;
     }
     f("totalSalary", total);
   }, [form.basicSalary, form.hourlyWage, form.fixedOvertimeAmount, form.commuteAllowance, form.commuteAllowanceType, form.weeklyDays, form.salaryType, effectiveWeeklyHours, otherAllowancesTotal]);
@@ -257,6 +262,10 @@ export default function ContractForm({ user, employee, company, department, allE
   // 保存
   const [saving, setSaving] = useState(false);
   const handleSave = async () => {
+    if (form.commuteAllowanceType === "teiki" && form.commuteAllowance > 0 && !(form.commutePassMonths >= 1 && form.commutePassMonths <= 12)) {
+      alert("通勤手当の定期代が「何ヶ月分」かを 1〜12 の数字で入力してください（賃金・保険の画面）");
+      return;
+    }
     setSaving(true);
     try {
     const data = {
@@ -315,6 +324,7 @@ export default function ContractForm({ user, employee, company, department, allE
       fixedOvertimeHours: form.fixedOvertimeHours,
       commuteAllowance: form.commuteAllowance,
       commuteAllowanceType: form.commuteAllowanceType,
+      commutePassMonths: form.commutePassMonths,
       commuteAllowanceMax: form.commuteAllowanceMax,
       otherAllowances: form.otherAllowances,
       totalSalary: form.totalSalary,
@@ -639,12 +649,22 @@ export default function ContractForm({ user, employee, company, department, allE
             </div>
             <div>
               <RadioGroup label="通勤手当" value={form.commuteAllowanceType} onChange={(v) => f("commuteAllowanceType", v)} options={[
-                { value: "monthly", label: "月額" }, { value: "daily", label: "日額" },
+                { value: "monthly", label: "月額" }, { value: "daily", label: "日額" }, { value: "teiki", label: "定期代（◯ヶ月分）" },
               ]} />
               <div style={{ display: "flex", gap: 16, marginTop: 8 }}>
-                <FormField label={form.commuteAllowanceType === "daily" ? "通勤手当（円/日）" : "通勤手当（円/月）"} value={String(form.commuteAllowance || "")} onChange={(v) => f("commuteAllowance", Number(v) || 0)} type="number" />
-                <FormField label="上限（円/月）" value={String(form.commuteAllowanceMax || "")} onChange={(v) => f("commuteAllowanceMax", Number(v) || 0)} type="number" placeholder="0 = 上限なし" />
+                {form.commuteAllowanceType === "teiki" && (
+                  <FormField label="何ヶ月分の定期代か" value={String(form.commutePassMonths || "")} onChange={(v) => f("commutePassMonths", Math.max(0, Math.floor(Number(v) || 0)))} type="number" placeholder="例：3（1〜12）" />
+                )}
+                <FormField label={form.commuteAllowanceType === "teiki" ? `通勤手当（${form.commutePassMonths || "◯"}ヶ月分の定期代・円）` : form.commuteAllowanceType === "daily" ? "通勤手当（円/日）" : "通勤手当（円/月）"} value={String(form.commuteAllowance || "")} onChange={(v) => f("commuteAllowance", Number(v) || 0)} type="number" />
+                {form.commuteAllowanceType !== "teiki" && (
+                  <FormField label="上限（円/月）" value={String(form.commuteAllowanceMax || "")} onChange={(v) => f("commuteAllowanceMax", Number(v) || 0)} type="number" placeholder="0 = 上限なし" />
+                )}
               </div>
+              {form.commuteAllowanceType === "teiki" && (
+                <div style={{ fontSize: 11, color: "#b26a00", background: "#fff8e1", borderRadius: 4, padding: "6px 10px", marginTop: 8 }}>
+                  {form.commutePassMonths || "◯"}ヶ月分の定期代の金額を入力してください。契約書には「{form.commutePassMonths || "◯"}ヶ月毎に支給」と記載され、総支給額には含めません。
+                </div>
+              )}
             </div>
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -660,9 +680,10 @@ export default function ContractForm({ user, employee, company, department, allE
                 </div>
               ))}
             </div>
-            {form.salaryType === "monthly" && form.commuteAllowanceType === "monthly" && (
+            {form.salaryType === "monthly" && form.commuteAllowanceType !== "daily" && (
               <div style={{ padding: "8px 12px", background: C.pale, borderRadius: 6, fontSize: 14, color: C.navy }}>
                 総支給額: <strong>{form.totalSalary.toLocaleString()}円</strong>
+                {form.commuteAllowanceType === "teiki" && form.commuteAllowance > 0 && <span style={{ fontSize: 12 }}>（通勤手当を除く）</span>}
               </div>
             )}
             <RadioGroup label="支払方法" value={form.paymentMethod} onChange={(v) => f("paymentMethod", v)} options={[
@@ -797,8 +818,11 @@ export default function ContractForm({ user, employee, company, department, allE
             <ConfirmRow label="休日" value={form.holidayType === "固定" ? `毎週${form.holidayFixedDays.join("・")}曜日` : form.holidayType === "自由記載" ? form.holidayNote : "シフトによる休日"} />
             <ConfirmRow label="慶弔休暇" value={form.condolenceLeaveType === "なし" ? "設けない" : form.condolenceLeaveType} />
             <ConfirmRow label="賃金" value={form.salaryType === "monthly" ? `月給 ${form.basicSalary.toLocaleString()}円` : `時給 ${form.hourlyWage.toLocaleString()}円`} />
-            {form.salaryType === "monthly" && form.commuteAllowanceType === "monthly" && (
-              <ConfirmRow label="総支給額" value={`${form.totalSalary.toLocaleString()}円`} />
+            {form.commuteAllowance > 0 && (
+              <ConfirmRow label="通勤手当" value={form.commuteAllowanceType === "teiki" ? `${form.commutePassMonths || "◯"}ヶ月分定期代 ${form.commuteAllowance.toLocaleString()}円（${form.commutePassMonths || "◯"}ヶ月毎に支給）` : `${form.commuteAllowance.toLocaleString()}円／${form.commuteAllowanceType === "daily" ? "日" : "月"}`} />
+            )}
+            {form.salaryType === "monthly" && form.commuteAllowanceType !== "daily" && (
+              <ConfirmRow label="総支給額" value={`${form.totalSalary.toLocaleString()}円${form.commuteAllowanceType === "teiki" && form.commuteAllowance > 0 ? "（通勤手当を除く）" : ""}`} />
             )}
             <ConfirmRow label="社会保険" value={finalSocial ? "加入" : "非加入"} color={finalSocial ? C.green : C.red} />
             <ConfirmRow label="雇用保険" value={finalEmployment ? "加入" : "非加入"} color={finalEmployment ? C.green : C.red} />

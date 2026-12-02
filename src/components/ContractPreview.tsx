@@ -348,7 +348,9 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                   )}
                   {contract.commuteAllowance > 0 && (
                   <div>
-                    {contract.fixedOvertimeAmount > 0 ? "ロ" : "イ"}　通勤手当（<span style={markStyle}>{contract.commuteAllowance.toLocaleString()}</span>円／{contract.commuteAllowanceType === "daily" ? "日" : "月"}{contract.commuteAllowanceMax ? <>　上限<span style={markStyle}>{contract.commuteAllowanceMax.toLocaleString()}</span>円／月</> : ""}　）
+                    {contract.fixedOvertimeAmount > 0 ? "ロ" : "イ"}　通勤手当（{contract.commuteAllowanceType === "teiki"
+                      ? <><span style={markStyle}>{contract.commutePassMonths || "◯"}</span>ヶ月分定期代　<span style={markStyle}>{contract.commuteAllowance.toLocaleString()}</span>円／<span style={markStyle}>{contract.commutePassMonths || "◯"}</span>ヶ月毎に支給</>
+                      : <><span style={markStyle}>{contract.commuteAllowance.toLocaleString()}</span>円／{contract.commuteAllowanceType === "daily" ? "日" : "月"}{contract.commuteAllowanceMax ? <>　上限<span style={markStyle}>{contract.commuteAllowanceMax.toLocaleString()}</span>円／月</> : ""}</>}　）
                   </div>
                   )}
                   {contract.otherAllowances?.filter((a: { name: string; amount: number }) => a.name && a.amount > 0).map((a: { name: string; amount: number }, i: number) => {
@@ -358,7 +360,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                   })}
                   {contract.salaryType === "monthly" && contract.commuteAllowanceType !== "daily" && (
                   <div style={{ marginTop: 4 }}>
-                    総支給額　<span style={markStyle}>{contract.totalSalary?.toLocaleString() || 0}</span>円
+                    総支給額　<span style={markStyle}>{contract.totalSalary?.toLocaleString() || 0}</span>円{contract.commuteAllowanceType === "teiki" && contract.commuteAllowance > 0 && "（通勤手当を除く）"}
                   </div>
                   )}
                   <div style={{ marginTop: 8 }}>３　法定時間外、休日又は深夜労働に対して支払われる割増賃金率</div>
@@ -413,7 +415,9 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                     {contract.dependentCertNote && (() => {
                       const hourly = contract.hourlyWage || 0;
                       const hours = contract.weeklyHoursUnder ? contract.weeklyHoursUnder - 1 : contract.weeklyHours || 0;
-                      const commuteYear = contract.commuteAllowanceType === "daily"
+                      const commuteYear = contract.commuteAllowanceType === "teiki"
+                        ? (contract.commutePassMonths ? Math.round((contract.commuteAllowance || 0) * 12 / contract.commutePassMonths) : 0)
+                        : contract.commuteAllowanceType === "daily"
                         ? (contract.commuteAllowance || 0) * (contract.weeklyDays || 5) * 52
                         : (contract.commuteAllowance || 0) * 12;
                       const annualIncome = hourly * hours * 52 + commuteYear;
