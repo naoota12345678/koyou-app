@@ -695,6 +695,11 @@ export default function ContractForm({ user, employee, company, department, allE
             </div>
             <div>
               <CheckField label="賃金支払時の控除あり" checked={form.hasDeduction} onChange={(v) => f("hasDeduction", v)} />
+              {!form.hasDeduction && (
+                <div style={{ fontSize: 12, color: C.gray, marginTop: 6 }}>
+                  チェックを入れると、所得税などの控除項目を選べます。
+                </div>
+              )}
               {form.hasDeduction && (
                 <div style={{ display: "flex", gap: 16, marginTop: 8 }}>
                   {["所得税", "住民税", "雇用保険", "社会保険"].map((item) => (

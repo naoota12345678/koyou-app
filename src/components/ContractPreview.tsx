@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useLayoutEffect, useCallback } from "react";
 import { C, Company, Contract, Employee, resolveCondolenceLeaveType } from "@/lib/types";
 
 type Props = {
@@ -11,18 +11,53 @@ type Props = {
   autoPdf?: boolean;
 };
 
+// A4 の幅（96dpi の px）と縦横比
+const A4_WIDTH = 794;
+const A4_RATIO = 297 / 210;
+
 const isKoyouType = (type: string) => type === "koyou_muki" || type === "koyou_yuki";
 
 export default function ContractPreview({ contract, employee, company, onClose, autoPdf }: Props) {
   const printRef = useRef<HTMLDivElement>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [sheetWidth, setSheetWidth] = useState(A4_WIDTH);
   const isKoyou = isKoyouType(contract.documentType);
   const isYuki = contract.isYuki;
   const title = isKoyou ? "雇用契約書" : "労働条件通知書";
 
+  // 内容が A4 1枚より縦長になるときは、全体が A4 の縦横比に収まる最小の幅まで用紙を横に広げる。
+  // （幅を固定したまま縮小すると、左右が余って縦に細長く印刷されるため）
+  useLayoutEffect(() => {
+    const el = printRef.current;
+    if (!el) return;
+    el.style.minHeight = "0";
+    const fits = (w: number) => {
+      el.style.width = `${w}px`;
+      return el.offsetHeight <= w * A4_RATIO;
+    };
+    let width = A4_WIDTH;
+    if (!fits(width)) {
+      let low = A4_WIDTH;
+      let high = A4_WIDTH * 2;
+      while (!fits(high)) { low = high; high *= 2; }
+      while (high - low > 1) {
+        const mid = Math.floor((low + high) / 2);
+        if (fits(mid)) high = mid; else low = mid;
+      }
+      width = high;
+    }
+    el.style.width = `${width}px`;
+    el.style.minHeight = `${Math.floor(width * A4_RATIO)}px`;
+    setSheetWidth(width);
+  }, [contract, employee, company]);
+
   const handlePdf = useCallback(async () => {
     if (!printRef.current) return;
     setPdfLoading(true);
+    // Tailwind の img { display: block } があると html2canvas が文字の基準線を誤り、文字が下にずれる
+    const baselineFix = document.createElement("style");
+    baselineFix.textContent = "body > div > img { display: inline !important; }";
+    document.head.appendChild(baselineFix);
     try {
       const html2canvas = (await import("html2canvas")).default;
       const jsPDF = (await import("jspdf")).default;
@@ -44,6 +79,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
       console.error("PDF生成エラー:", e);
       alert("PDF生成に失敗しました");
     } finally {
+      baselineFix.remove();
       setPdfLoading(false);
     }
   }, [title, employee.name]);
@@ -79,14 +115,14 @@ export default function ContractPreview({ contract, employee, company, onClose, 
 
   // 表セルスタイル
   const thStyle: React.CSSProperties = {
-    width: 100, padding: "6px 10px", fontSize: 12, fontWeight: 600,
+    width: 100, padding: "3px 10px", fontSize: 12, fontWeight: 600,
     background: "#f8f6f3", borderBottom: "1px solid #333",
     borderRight: "1px solid #333", verticalAlign: "top", color: "#333",
     whiteSpace: "nowrap",
   };
   const tdStyle: React.CSSProperties = {
-    padding: "6px 10px", borderBottom: "1px solid #333",
-    verticalAlign: "top", fontSize: 12, lineHeight: 1.7,
+    padding: "3px 10px", borderBottom: "1px solid #333",
+    verticalAlign: "top", fontSize: 12, lineHeight: 1.5,
   };
   const markStyle: React.CSSProperties = {
     fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2,
@@ -107,7 +143,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
       }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div style={{ position: "relative", width: "100%", maxWidth: 780 }}>
+      <div style={{ position: "relative", width: "100%", maxWidth: sheetWidth }}>
         {/* 操作バー */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 12 }}>
           <button
@@ -137,20 +173,22 @@ export default function ContractPreview({ contract, employee, company, onClose, 
 
         {/* A4 用紙風 */}
         <div ref={printRef} style={{
-          background: "#fff", padding: "48px 56px",
-          width: "210mm", minHeight: "297mm", boxSizing: "border-box",
+          background: "#fff", padding: "40px 48px",
+          width: sheetWidth, minHeight: Math.floor(sheetWidth * A4_RATIO), boxSizing: "border-box",
           boxShadow: "0 4px 24px rgba(0,0,0,0.15)",
           fontFamily: "'Yu Mincho', 'Hiragino Mincho ProN', 'MS PMincho', serif",
-          color: "#1a1a1a", lineHeight: 1.6, fontSize: 12,
+          color: "#1a1a1a", lineHeight: 1.5, fontSize: 12,
+          // 連続する全角カッコの詰めを無効化（PDF化で「（」「〔」が隣の文字と重なって消えるため）
+          ...({ textSpacingTrim: "space-all" } as React.CSSProperties),
         }}>
 
           {/* タイトル */}
-          <h1 style={{ textAlign: "center", fontSize: 22, fontWeight: 700, letterSpacing: 12, marginBottom: 16 }}>
+          <h1 style={{ textAlign: "center", fontSize: 22, fontWeight: 700, letterSpacing: 12, marginBottom: 8 }}>
             {title}
           </h1>
 
           {/* 日付 右寄せ */}
-          <div style={{ textAlign: "right", fontSize: 13, marginBottom: 12 }}>
+          <div style={{ textAlign: "right", fontSize: 13, marginBottom: 8 }}>
             令和{contract.issueDateYear}年{contract.issueDateMonth}月{contract.issueDateDay}日
           </div>
 
@@ -165,16 +203,16 @@ export default function ContractPreview({ contract, employee, company, onClose, 
 
           {/* 雇用契約書: 代表取締役 + 印 右寄せ / 労働条件通知書: 代表取締役 右寄せ */}
           {isKoyou ? (
-            <div style={{ textAlign: "right", fontSize: 13, marginBottom: 12 }}>
+            <div style={{ textAlign: "right", fontSize: 13, marginBottom: 8 }}>
               {companyRepTitle}　{companyRep}　㊞
             </div>
           ) : (
-            <div style={{ textAlign: "right", fontSize: 13, marginBottom: 12 }}>
+            <div style={{ textAlign: "right", fontSize: 13, marginBottom: 8 }}>
               {companyRepTitle}　{companyRep}
             </div>
           )}
 
-          <div style={{ fontSize: 13, marginBottom: 12 }}>雇用条件は次のとおりとします。</div>
+          <div style={{ fontSize: 13, marginBottom: 8 }}>雇用条件は次のとおりとします。</div>
 
           {/* 本文テーブル */}
           <table style={{ width: "100%", borderCollapse: "collapse", border: "2px solid #333", tableLayout: "fixed" }}>
@@ -444,14 +482,10 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                     {hasExplanation && (
                       <>
                         <div>・次の窓口に対して通常の労働者との間の待遇の相違（内容・理由）等について説明を求めることができる。</div>
-                        <div style={{ paddingLeft: "1.5em" }}>
-                          部署名（　<span style={markStyle}>{explanationDept || "　　　　"}</span>　）
-                        </div>
-                        <div style={{ paddingLeft: "1.5em" }}>
-                          担当者職氏名（　<span style={markStyle}>{explanationPerson || "　　　　"}</span>　）
-                        </div>
-                        <div style={{ paddingLeft: "1.5em" }}>
-                          連絡先（　<span style={markStyle}>{explanationContact || "　　　　"}</span>　）
+                        <div style={{ paddingLeft: "1.5em", display: "flex", flexWrap: "wrap", columnGap: "1.5em" }}>
+                          <span>部署名（　<span style={markStyle}>{explanationDept || "　　　　"}</span>　）</span>
+                          <span>担当者職氏名（　<span style={markStyle}>{explanationPerson || "　　　　"}</span>　）</span>
+                          <span>連絡先（　<span style={markStyle}>{explanationContact || "　　　　"}</span>　）</span>
                         </div>
                       </>
                     )}
@@ -462,14 +496,10 @@ export default function ContractPreview({ contract, employee, company, onClose, 
                           <div style={{ paddingLeft: "1.5em" }}>同上</div>
                         ) : (
                           <>
-                            <div style={{ paddingLeft: "1.5em" }}>
-                              部署名（　<span style={markStyle}>{consultationDept || "　　　　"}</span>　）
-                            </div>
-                            <div style={{ paddingLeft: "1.5em" }}>
-                              担当者職氏名（　<span style={markStyle}>{consultationPerson || "　　　　"}</span>　）
-                            </div>
-                            <div style={{ paddingLeft: "1.5em" }}>
-                              連絡先（　<span style={markStyle}>{consultationContact || "　　　　"}</span>　）
+                            <div style={{ paddingLeft: "1.5em", display: "flex", flexWrap: "wrap", columnGap: "1.5em" }}>
+                              <span>部署名（　<span style={markStyle}>{consultationDept || "　　　　"}</span>　）</span>
+                              <span>担当者職氏名（　<span style={markStyle}>{consultationPerson || "　　　　"}</span>　）</span>
+                              <span>連絡先（　<span style={markStyle}>{consultationContact || "　　　　"}</span>　）</span>
                             </div>
                           </>
                         )}
@@ -491,7 +521,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
           {/* フッター */}
           {isKoyou ? (
             <>
-              <div style={{ marginTop: 32, fontSize: 13, textAlign: "right" }}>
+              <div style={{ marginTop: 20, fontSize: 13, textAlign: "right" }}>
                 上記について承諾しました。　令和{contract.issueDateYear}年{contract.issueDateMonth}月{contract.issueDateDay}日
               </div>
               <div style={{ marginTop: 12, fontSize: 13, textAlign: "right" }}>
@@ -500,7 +530,7 @@ export default function ContractPreview({ contract, employee, company, onClose, 
               </div>
             </>
           ) : (
-            <div style={{ marginTop: 32, fontSize: 13, textAlign: "right" }}>
+            <div style={{ marginTop: 20, fontSize: 13, textAlign: "right" }}>
               令和{contract.issueDateYear}年{contract.issueDateMonth}月{contract.issueDateDay}日
             </div>
           )}
