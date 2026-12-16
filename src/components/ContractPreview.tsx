@@ -128,6 +128,9 @@ export default function ContractPreview({ contract, employee, company, onClose, 
     fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2,
   };
 
+  // 署名欄の日付は従業員本人が手書きするため空欄にする
+  const signBlank: React.CSSProperties = { display: "inline-block", width: 36 };
+
   // ○ で選択表示
   const sel = (val: string, options: string[]) =>
     options.map((o) => (o === val ? <span key={o} style={markStyle}>〇{o}</span> : <span key={o}>{o}</span>)).reduce<React.ReactNode[]>((a, b, i) => i === 0 ? [b] : [...a, "・", b], []);
@@ -522,11 +525,13 @@ export default function ContractPreview({ contract, employee, company, onClose, 
           {isKoyou ? (
             <>
               <div style={{ marginTop: 20, fontSize: 13, textAlign: "right" }}>
-                上記について承諾しました。　令和{contract.issueDateYear}年{contract.issueDateMonth}月{contract.issueDateDay}日
+                上記について承諾しました。　令和<span style={signBlank} />年<span style={signBlank} />月<span style={signBlank} />日
               </div>
-              <div style={{ marginTop: 12, fontSize: 13, textAlign: "right" }}>
+              <div style={{ marginTop: 20, fontSize: 13, textAlign: "right" }}>
                 <span>従業員　</span>
-                <span style={{ borderBottom: "1px solid #333", paddingBottom: 4 }}>氏名　{employee.name}　　㊞</span>
+                <span style={{ display: "inline-block", width: 300, borderBottom: "1px solid #333", paddingBottom: 4, textAlign: "left" }}>
+                  氏名<span style={{ float: "right" }}>㊞</span>
+                </span>
               </div>
             </>
           ) : (
